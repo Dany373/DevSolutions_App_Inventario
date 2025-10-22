@@ -1,13 +1,31 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { categoriesAPI } from '../services/api';
+import Modal from '../components/Common/Modal';
+import { CategoryForm } from '../components/Common/CategoryForm';
+import toast from 'react-hot-toast';
 
 const Categories: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [showModal, setShowModal] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<any>(null);
+
+  const queryClient = useQueryClient();
 
   const { data: categoriesData, isLoading, error } = useQuery({
     queryKey: ['categories'],
     queryFn: categoriesAPI.getAll,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: categoriesAPI.delete,
+    onSuccess: () => {
+      toast.success('Categoría eliminada exitosamente');
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+    },
+    onError: () => {
+      toast.error('Error al eliminar la categoría');
+    }
   });
 
   const categories = categoriesData?.data || [];
@@ -16,6 +34,27 @@ const Categories: React.FC = () => {
     category.Categoria_Nombre.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const handleCreate = () => {
+    setSelectedCategory(null);
+    setShowModal(true);
+  };
+
+  const handleEdit = (category: any) => {
+    setSelectedCategory(category);
+    setShowModal(true);
+  };
+
+  const handleDelete = (category: any) => {
+    if (window.confirm(`¿Está seguro de eliminar la categoría "${category.Categoria_Nombre}"?`)) {
+      deleteMutation.mutate(category.Categoria_Id);
+    }
+  };
+
+  const handleCloseModal = () => {
+    setShowModal(false);
+    setSelectedCategory(null);
+  };
+
   if (isLoading) return <div className="loading">Cargando categorías...</div>;
   if (error) return <div className="error">Error al cargar las categorías</div>;
 
@@ -23,7 +62,7 @@ const Categories: React.FC = () => {
     <div className="page">
       <div className="page-header">
         <h1>Gestión de Categorías</h1>
-        <button className="btn btn-primary">
+        <button className="btn btn-primary" onClick={handleCreate}>
           <i className="fas fa-plus"></i>
           Nueva Categoría
         </button>
@@ -67,10 +106,19 @@ const Categories: React.FC = () => {
                 <td>{new Date(category.Categoria_FechaCreacion).toLocaleDateString()}</td>
                 <td>
                   <div className="actions">
-                    <button className="btn-icon" title="Editar">
+                    <button 
+                      className="btn-icon" 
+                      title="Editar"
+                      onClick={() => handleEdit(category)}
+                    >
                       <i className="fas fa-edit"></i>
                     </button>
-                    <button className="btn-icon" title="Eliminar">
+                    <button 
+                      className="btn-icon" 
+                      title="Eliminar"
+                      onClick={() => handleDelete(category)}
+                      disabled={deleteMutation.isPending}
+                    >
                       <i className="fas fa-trash"></i>
                     </button>
                   </div>
@@ -80,6 +128,20 @@ const Categories: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {showModal && (
+        <Modal
+          isOpen={showModal}
+          title={selectedCategory ? 'Editar Categoría' : 'Nueva Categoría'}
+          onClose={handleCloseModal}
+        >
+          <CategoryForm
+            category={selectedCategory}
+            onClose={handleCloseModal}
+            onSuccess={handleCloseModal}
+          />
+        </Modal>
+      )}
     </div>
   );
 };

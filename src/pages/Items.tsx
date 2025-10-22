@@ -1,18 +1,41 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { itemsAPI } from '../services/api';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { itemsAPI, categoriesAPI } from '../services/api';
+import Modal from '../components/Common/Modal';
+import ItemForm from '../components/Common/ItemForm';
 import toast from 'react-hot-toast';
 
 const Items: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [showModal, setShowModal] = useState(false);
+  const [selectedItem, setSelectedItem] = useState(null);
+
+  const queryClient = useQueryClient();
 
   const { data: itemsData, isLoading, error } = useQuery({
     queryKey: ['items'],
     queryFn: itemsAPI.getAll,
   });
 
+  const { data: categoriesData } = useQuery({
+    queryKey: ['categories'],
+    queryFn: categoriesAPI.getAll,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: itemsAPI.delete,
+    onSuccess: () => {
+      toast.success('Ítem eliminado exitosamente');
+      queryClient.invalidateQueries({ queryKey: ['items'] });
+    },
+    onError: () => {
+      toast.error('Error al eliminar el ítem');
+    }
+  });
+
   const items = itemsData?.data || [];
+  const categories = categoriesData?.data || [];
 
   const filteredItems = items.filter((item: any) => {
     const matchesSearch = item.Item_Nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -21,6 +44,27 @@ const Items: React.FC = () => {
     return matchesSearch && matchesCategory;
   });
 
+  const handleCreate = () => {
+    setSelectedItem(null);
+    setShowModal(true);
+  };
+
+  const handleEdit = (item: any) => {
+    setSelectedItem(item);
+    setShowModal(true);
+  };
+
+  const handleDelete = (itemId: number) => {
+    if (window.confirm('¿Estás seguro de que deseas eliminar este ítem?')) {
+      deleteMutation.mutate(itemId);
+    }
+  };
+
+  const handleCloseModal = () => {
+    setShowModal(false);
+    setSelectedItem(null);
+  };
+
   if (isLoading) return <div className="loading">Cargando ítems...</div>;
   if (error) return <div className="error">Error al cargar los ítems</div>;
 
@@ -28,7 +72,7 @@ const Items: React.FC = () => {
     <div className="page">
       <div className="page-header">
         <h1>Gestión de Ítems</h1>
-        <button className="btn btn-primary">
+        <button className="btn btn-primary" onClick={handleCreate}>
           <i className="fas fa-plus"></i>
           Nuevo Ítem
         </button>
@@ -50,6 +94,11 @@ const Items: React.FC = () => {
           className="filter-select"
         >
           <option value="">Todas las categorías</option>
+          {categories.map((category: any) => (
+            <option key={category.Categoria_Id} value={category.Categoria_Id}>
+              {category.Categoria_Nombre}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -83,10 +132,19 @@ const Items: React.FC = () => {
                 </td>
                 <td>
                   <div className="actions">
-                    <button className="btn-icon" title="Editar">
+                    <button 
+                      className="btn-icon" 
+                      title="Editar"
+                      onClick={() => handleEdit(item)}
+                    >
                       <i className="fas fa-edit"></i>
                     </button>
-                    <button className="btn-icon" title="Eliminar">
+                    <button 
+                      className="btn-icon" 
+                      title="Eliminar"
+                      onClick={() => handleDelete(item.Item_Id)}
+                      disabled={deleteMutation.isPending}
+                    >
                       <i className="fas fa-trash"></i>
                     </button>
                   </div>
@@ -96,6 +154,20 @@ const Items: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {showModal && (
+        <Modal
+          isOpen={showModal}
+          title={selectedItem ? 'Editar Ítem' : 'Nuevo Ítem'}
+          onClose={handleCloseModal}
+        >
+          <ItemForm
+            item={selectedItem}
+            onClose={handleCloseModal}
+            onSuccess={handleCloseModal}
+          />
+        </Modal>
+      )}
     </div>
   );
 };

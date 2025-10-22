@@ -24,7 +24,7 @@ router.get('/', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error al obtener las categorías',
-      error: error.message
+      error: error instanceof Error ? error.message : String(error)
     });
   }
 });
@@ -50,7 +50,7 @@ router.get('/:id', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error al obtener la categoría',
-      error: error.message
+      error: error instanceof Error ? error.message : String(error)
     });
   }
 });
@@ -80,7 +80,7 @@ router.post('/', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error al crear la categoría',
-      error: error.message
+      error: error instanceof Error ? error.message : String(error)
     });
   }
 });
@@ -115,7 +115,7 @@ router.put('/:id', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error al actualizar la categoría',
-      error: error.message
+      error: error instanceof Error ? error.message : String(error)
     });
   }
 });
@@ -144,7 +144,7 @@ router.delete('/:id', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error al eliminar la categoría',
-      error: error.message
+      error: error instanceof Error ? error.message : String(error)
     });
   }
 });

@@ -1,13 +1,31 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { warehousesAPI } from '../services/api';
+import Modal from '../components/Common/Modal';
+import WarehouseForm from '../components/Common/WarehouseForm';
+import toast from 'react-hot-toast';
 
 const Warehouses: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [showModal, setShowModal] = useState(false);
+  const [selectedWarehouse, setSelectedWarehouse] = useState(null);
+
+  const queryClient = useQueryClient();
 
   const { data: warehousesData, isLoading, error } = useQuery({
     queryKey: ['warehouses'],
     queryFn: warehousesAPI.getAll,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: warehousesAPI.delete,
+    onSuccess: () => {
+      toast.success('Bodega eliminada exitosamente');
+      queryClient.invalidateQueries({ queryKey: ['warehouses'] });
+    },
+    onError: () => {
+      toast.error('Error al eliminar la bodega');
+    }
   });
 
   const warehouses = warehousesData?.data || [];
@@ -16,6 +34,27 @@ const Warehouses: React.FC = () => {
     warehouse.Bodega_Nombre.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  const handleCreate = () => {
+    setSelectedWarehouse(null);
+    setShowModal(true);
+  };
+
+  const handleEdit = (warehouse: any) => {
+    setSelectedWarehouse(warehouse);
+    setShowModal(true);
+  };
+
+  const handleDelete = (warehouseId: number) => {
+    if (window.confirm('¿Estás seguro de que deseas eliminar esta bodega?')) {
+      deleteMutation.mutate(warehouseId);
+    }
+  };
+
+  const handleCloseModal = () => {
+    setShowModal(false);
+    setSelectedWarehouse(null);
+  };
+
   if (isLoading) return <div className="loading">Cargando bodegas...</div>;
   if (error) return <div className="error">Error al cargar las bodegas</div>;
 
@@ -23,7 +62,7 @@ const Warehouses: React.FC = () => {
     <div className="page">
       <div className="page-header">
         <h1>Gestión de Bodegas</h1>
-        <button className="btn btn-primary">
+        <button className="btn btn-primary" onClick={handleCreate}>
           <i className="fas fa-plus"></i>
           Nueva Bodega
         </button>
@@ -69,10 +108,19 @@ const Warehouses: React.FC = () => {
                 <td>{new Date(warehouse.Bodega_FechaCreacion).toLocaleDateString()}</td>
                 <td>
                   <div className="actions">
-                    <button className="btn-icon" title="Editar">
+                    <button 
+                      className="btn-icon" 
+                      title="Editar"
+                      onClick={() => handleEdit(warehouse)}
+                    >
                       <i className="fas fa-edit"></i>
                     </button>
-                    <button className="btn-icon" title="Eliminar">
+                    <button 
+                      className="btn-icon" 
+                      title="Eliminar"
+                      onClick={() => handleDelete(warehouse.Bodega_Id)}
+                      disabled={deleteMutation.isPending}
+                    >
                       <i className="fas fa-trash"></i>
                     </button>
                   </div>
@@ -82,6 +130,19 @@ const Warehouses: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {showModal && (
+        <Modal
+          title={selectedWarehouse ? 'Editar Bodega' : 'Nueva Bodega'}
+          onClose={handleCloseModal}
+        >
+          <WarehouseForm
+            warehouse={selectedWarehouse}
+            onClose={handleCloseModal}
+            onSuccess={handleCloseModal}
+          />
+        </Modal>
+      )}
     </div>
   );
 };

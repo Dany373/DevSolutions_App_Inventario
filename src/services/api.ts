@@ -102,3 +102,17 @@ export const movementsAPI = {
   getByDateRange: (startDate: string, endDate: string) => 
     apiService.get(`/movements/range?start=${startDate}&end=${endDate}`),
 };
+
+// Reports API
+export const reportsAPI = {
+  getInventoryReport: () => apiService.get('/inventory/report'),
+  getMovementsReport: (startDate?: string, endDate?: string) => {
+    const params = new URLSearchParams();
+    if (startDate) params.append('startDate', startDate);
+    if (endDate) params.append('endDate', endDate);
+    return apiService.get(`/movements/report?${params.toString()}`);
+  },
+  getLowStockReport: () => apiService.get('/inventory/low-stock'),
+  getCategoriesReport: () => apiService.get('/categories'),
+  getWarehousesReport: () => apiService.get('/warehouses')
+};
