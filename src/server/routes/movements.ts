@@ -50,7 +50,7 @@ router.get('/', async (req, res) => {
         FETCH NEXT @Limit ROWS ONLY
       `);
     
-    // Obtener total de registros
+    // Obtener el total de registros
     const countRequest = pool.request();
     inputs.forEach(input => {
       countRequest.input(input.name, input.type, input.value);
@@ -63,14 +63,16 @@ router.get('/', async (req, res) => {
       ${whereClause}
     `);
     
+    const total = countResult.recordset[0].total;
+    
     res.json({
       success: true,
       data: result.recordset,
       pagination: {
-        page: Number(page),
-        limit: Number(limit),
-        total: countResult.recordset[0].total,
-        totalPages: Math.ceil(countResult.recordset[0].total / Number(limit))
+        currentPage: Number(page),
+        totalPages: Math.ceil(total / Number(limit)),
+        totalItems: total,
+        itemsPerPage: Number(limit)
       }
     });
   } catch (error) {

@@ -96,11 +96,20 @@ export const unitsAPI = {
 
 // Movements API
 export const movementsAPI = {
-  getAll: (currentPage?: number, typeFilter?: string) => apiService.get('/movements'),
+  getAll: (params?: { page?: number; limit?: number; itemId?: number; tipoMovimiento?: string }) => {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    if (params?.itemId) queryParams.append('itemId', params.itemId.toString());
+    if (params?.tipoMovimiento) queryParams.append('tipoMovimiento', params.tipoMovimiento);
+    
+    const queryString = queryParams.toString();
+    return apiService.get(`/movements${queryString ? `?${queryString}` : ''}`);
+  },
   create: (data: any) => apiService.post('/movements', data),
   getByItem: (itemId: number) => apiService.get(`/movements/item/${itemId}`),
   getByDateRange: (startDate: string, endDate: string) => 
-    apiService.get(`/movements/range?start=${startDate}&end=${endDate}`),
+    apiService.get(`/movements/date-range?start=${startDate}&end=${endDate}`),
 };
 
 // Reports API

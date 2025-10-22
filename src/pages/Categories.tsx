@@ -22,8 +22,10 @@ const Categories: React.FC = () => {
     onSuccess: () => {
       toast.success('Categoría eliminada exitosamente');
       queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.refetchQueries({ queryKey: ['categories'] });
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error('Error deleting category:', error);
       toast.error('Error al eliminar la categoría');
     }
   });

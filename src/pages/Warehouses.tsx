@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { warehousesAPI } from '../services/api';
 import Modal from '../components/Common/Modal';
+// Cambiar la importación:
 import WarehouseForm from '../components/Common/WarehouseForm';
 import toast from 'react-hot-toast';
 
@@ -133,6 +134,7 @@ const Warehouses: React.FC = () => {
 
       {showModal && (
         <Modal
+          isOpen={showModal}
           title={selectedWarehouse ? 'Editar Bodega' : 'Nueva Bodega'}
           onClose={handleCloseModal}
         >

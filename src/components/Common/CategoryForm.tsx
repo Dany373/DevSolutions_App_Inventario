@@ -35,9 +35,12 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({ category, onClose, o
     onSuccess: () => {
       toast.success('Categoría creada exitosamente');
       queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.refetchQueries({ queryKey: ['categories'] });
       onSuccess();
+      onClose();
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error('Error creating category:', error);
       toast.error('Error al crear la categoría');
     }
   });
@@ -47,15 +50,22 @@ export const CategoryForm: React.FC<CategoryFormProps> = ({ category, onClose, o
     onSuccess: () => {
       toast.success('Categoría actualizada exitosamente');
       queryClient.invalidateQueries({ queryKey: ['categories'] });
+      queryClient.refetchQueries({ queryKey: ['categories'] });
       onSuccess();
+      onClose();
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error('Error updating category:', error);
       toast.error('Error al actualizar la categoría');
     }
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const submitData = {
+      Nombre: formData.Categoria_Nombre, // Mapear correctamente
+      Descripcion: formData.Categoria_Descripcion
+    };
     if (isEditing) {
       updateMutation.mutate(formData);
     } else {

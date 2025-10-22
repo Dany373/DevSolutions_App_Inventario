@@ -83,15 +83,30 @@ const ItemForm: React.FC<ItemFormProps> = ({ item, onClose, onSuccess }) => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validaciones básicas
+    if (!formData.Item_SKU || !formData.Item_Nombre || !formData.CategoriaId_Item || !formData.BodegaId_Item || !formData.UnidadMedidaId_Item) {
+      toast.error('Por favor completa todos los campos obligatorios');
+      return;
+    }
+  
     const submitData = {
-      ...formData,
-      Item_Precio: parseFloat(formData.Item_Precio.toString()),
-      Item_StockMinimo: parseInt(formData.Item_StockMinimo.toString()),
-      CategoriaId_Item: parseInt(formData.CategoriaId_Item),
-      BodegaId_Item: parseInt(formData.BodegaId_Item),
-      UnidadMedidaId_Item: parseInt(formData.UnidadMedidaId_Item)
+      // Mapear correctamente los nombres de campos para el backend
+      SKU: formData.Item_SKU,
+      Nombre: formData.Item_Nombre,
+      Descripcion: formData.Item_Descripcion || '',
+      CostoUnitario: Number(formData.Item_Precio) || 0,
+      StockMinimo: Number(formData.Item_StockMinimo) || 0,
+      CategoriaId: Number(formData.CategoriaId_Item),
+      BodegaId: Number(formData.BodegaId_Item),
+      UnidadMedidaId: Number(formData.UnidadMedidaId_Item),
+      // Campos requeridos por la base de datos
+      TipoProducto: 'B', // B = Bien, S = Servicio
+      PorcentajeDescuento: 0,
+      StockMaximo: Number(formData.Item_StockMinimo) * 10 || 1000, // Valor por defecto
+      ImagenURL: null
     };
-
+  
     if (isEditing) {
       updateMutation.mutate(submitData);
     } else {
@@ -256,4 +271,5 @@ const ItemForm: React.FC<ItemFormProps> = ({ item, onClose, onSuccess }) => {
   );
 };
 
+// Al final del archivo, cambiar:
 export default ItemForm;

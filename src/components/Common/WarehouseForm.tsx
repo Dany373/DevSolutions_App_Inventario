@@ -137,4 +137,5 @@ const WarehouseForm: React.FC<WarehouseFormProps> = ({ warehouse, onClose, onSuc
   );
 };
 
+// Al final del archivo, cambiar:
 export default WarehouseForm;
